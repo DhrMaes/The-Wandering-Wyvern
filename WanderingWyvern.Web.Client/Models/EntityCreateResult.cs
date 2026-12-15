@@ -71,6 +71,14 @@ public record EntityCreateResult(
     string CraftingUsage = "",
     // Item Trinket fields
     string TrinketOrigin = "",
-    string TrinketQuirk = ""
+    string TrinketQuirk = "",
+    // StatusEffect fields
+    string StatusCategory = "",
+    string StatusSeverity = "",
+    string StatusDuration = "",
+    string StatusSave = "",
+    string StatusCure = "",
+    bool StatusStackable = false,
+    string StatusSummary = ""
 );
 

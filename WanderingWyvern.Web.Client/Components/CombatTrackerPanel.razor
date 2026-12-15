@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject CampaignClientState CampaignState
 @inject IJSRuntime JS
 @using DhrMaes.WanderingWyvern.Core.Models
@@ -164,7 +165,7 @@
                                 }
                                 @if (p.IsDefeated)
                                 {
-                                    <span class="hp-defeated-badge">💀 @(p.IsPlayerCharacter ? "Bewusteloos" : "Uitgeschakeld")</span>
+                                    <span class="hp-defeated-badge">💀 @(p.IsPlayerCharacter ? (p.IsDead ? "Dood" : "Bewusteloos") : "Uitgeschakeld")</span>
                                 }
                             </div>
 
@@ -245,9 +246,27 @@
                         <div class="add-condition-picker">
                             <select class="condition-select" @onchange="@(e => OnConditionSelected(p, e.Value))">
                                 <option value="">+ Conditie toevoegen...</option>
-                                @foreach (var cond in CommonConditions)
+                                @if (CampaignState.Current?.StatusEffects is { Count: > 0 } customEffects)
                                 {
-                                    <option value="@cond" title="@GetConditionTooltip(cond)">@cond</option>
+                                    <optgroup label="Aangepaste Status-effecten">
+                                        @foreach (var effect in customEffects.OrderBy(e => e.Title))
+                                        {
+                                            <option value="@effect.Title" title="@GetConditionTooltip(effect.Title)">🌀 @effect.Title</option>
+                                        }
+                                    </optgroup>
+                                    <optgroup label="Standaard D&D Condities">
+                                        @foreach (var cond in CommonConditions)
+                                        {
+                                            <option value="@cond" title="@GetConditionTooltip(cond)">@cond</option>
+                                        }
+                                    </optgroup>
+                                }
+                                else
+                                {
+                                    @foreach (var cond in CommonConditions)
+                                    {
+                                        <option value="@cond" title="@GetConditionTooltip(cond)">@cond</option>
+                                    }
                                 }
                             </select>
                         </div>
@@ -397,6 +416,7 @@
     private CombatParticipant? ActiveParticipant => Combat.GetActiveParticipant();
 
     private readonly Dictionary<string, int?> _pendingHpDeltas = new();
+    private readonly Dictionary<string, string> _customConditionSummaries = new(StringComparer.OrdinalIgnoreCase);
     private string _selectedNpcSlug = string.Empty;
     private int _npcMultiplier = 1;
     private bool _confirmReset = false;
@@ -447,6 +467,90 @@
 
     private bool _shouldScrollToActive;
 
+    protected override void OnInitialized()
+    {
+        CampaignState.Changed += HandleCampaignChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadCustomConditionSummariesAsync();
+    }
+
+    private async void HandleCampaignChanged()
+    {
+        await LoadCustomConditionSummariesAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadCustomConditionSummariesAsync()
+    {
+        _customConditionSummaries.Clear();
+        var statusEffects = CampaignState.Current?.StatusEffects;
+        if (statusEffects is null || statusEffects.Count == 0)
+            return;
+
+        foreach (var effect in statusEffects)
+        {
+            var markdown = effect.PrimaryDocument is not null
+                ? await CampaignState.ReadDocumentAsync(effect.PrimaryDocument.RelativePath)
+                : null;
+            _customConditionSummaries[effect.Title] = ExtractStatusSummary(markdown);
+        }
+    }
+
+    private static string ExtractStatusSummary(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+            return "Aangepast status-effect uit deze campagne";
+
+        var lines = markdown.Split(["\r\n", "\n"], StringSplitOptions.None);
+        var inMechanicsSection = false;
+
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.Trim();
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("# ", StringComparison.Ordinal))
+                continue;
+
+            if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                inMechanicsSection = line.Contains("Mechani", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            if (!inMechanicsSection)
+            {
+                var colonIdx = line.IndexOf(':');
+                if (colonIdx > 0)
+                {
+                    var key = line[..colonIdx].Replace("*", "").Trim();
+                    if (key.Equals("Samenvatting", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("Summary", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("Effect", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var val = line[(colonIdx + 1)..].Trim().Trim('*', '_', ' ');
+                        if (!string.IsNullOrWhiteSpace(val))
+                            return val;
+                    }
+                }
+            }
+            else if (!line.StartsWith("### ", StringComparison.Ordinal))
+            {
+                var cleaned = line.TrimStart('-', '*', ' ').Replace("**", "").Trim();
+                if (!string.IsNullOrWhiteSpace(cleaned) && !cleaned.EndsWith(':'))
+                    return cleaned.Length > 180 ? cleaned[..177] + "..." : cleaned;
+            }
+        }
+
+        return "Aangepast status-effect uit deze campagne";
+    }
+
+    public void Dispose()
+    {
+        CampaignState.Changed -= HandleCampaignChanged;
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_shouldScrollToActive && ActiveParticipant is not null)
@@ -482,7 +586,7 @@
         SortParticipantsByInitiative();
         Combat.IsActive = true;
         Combat.Round = 1;
-        Combat.ActiveParticipantIndex = 0;
+        Combat.ActiveParticipantIndex = Combat.FindFirstAliveIndex();
         _shouldScrollToActive = true;
 
         var names = string.Join(", ", Combat.Participants.Select(p => p.Name));
@@ -493,11 +597,8 @@
     {
         if (Combat.Participants.Count == 0) return;
 
-        Combat.ActiveParticipantIndex++;
-        if (Combat.ActiveParticipantIndex >= Combat.Participants.Count)
+        if (Combat.NextTurn())
         {
-            Combat.ActiveParticipantIndex = 0;
-            Combat.Round++;
             await LogCombatEventAsync($"⚔️ Ronde {Combat.Round} begint!");
         }
         _shouldScrollToActive = true;
@@ -507,19 +608,7 @@
     {
         if (Combat.Participants.Count == 0) return;
 
-        Combat.ActiveParticipantIndex--;
-        if (Combat.ActiveParticipantIndex < 0)
-        {
-            if (Combat.Round > 1)
-            {
-                Combat.Round--;
-                Combat.ActiveParticipantIndex = Combat.Participants.Count - 1;
-            }
-            else
-            {
-                Combat.ActiveParticipantIndex = 0;
-            }
-        }
+        Combat.PreviousTurn();
         _shouldScrollToActive = true;
     }
 
@@ -700,7 +789,12 @@
 
     private void ToggleDeathSaveFailure(CombatParticipant participant, int step)
     {
+        var wasDead = participant.IsDead;
         participant.DeathSaveFailures = (participant.DeathSaveFailures == step) ? step - 1 : step;
+        if (!wasDead && participant.IsDead)
+        {
+            _ = LogCombatEventAsync($"💀 {participant.Name} is overleden!");
+        }
     }
 
     private void ApplyDamageToParticipant(CombatParticipant participant)
@@ -735,9 +829,21 @@
         if (idx >= 0)
         {
             Combat.Participants.RemoveAt(idx);
-            if (Combat.ActiveParticipantIndex >= Combat.Participants.Count && Combat.Participants.Count > 0)
+            if (Combat.Participants.Count == 0)
             {
                 Combat.ActiveParticipantIndex = 0;
+            }
+            else if (idx < Combat.ActiveParticipantIndex)
+            {
+                Combat.ActiveParticipantIndex--;
+            }
+            else if (Combat.ActiveParticipantIndex >= Combat.Participants.Count)
+            {
+                Combat.ActiveParticipantIndex = Combat.FindFirstAliveIndex();
+            }
+            else if (Combat.GetActiveParticipant()?.IsDead == true)
+            {
+                Combat.NextTurn();
             }
         }
     }
@@ -759,38 +865,50 @@
         return "hp-healthy";
     }
 
-    private static string GetConditionIcon(string condition) => condition.ToLowerInvariant() switch
+    private string GetConditionIcon(string condition)
     {
-        "concentrating" => "🧠",
-        "poisoned" => "🤢",
-        "prone" => "🧎",
-        "stunned" or "paralyzed" => "⚡",
-        "blind" or "blinded" => "🙈",
-        "unconscious" => "💤",
-        "invisible" => "👻",
-        "frightened" => "😨",
-        _ => "⚠️"
-    };
+        if (_customConditionSummaries.ContainsKey(condition))
+            return "🌀";
 
-    private static string GetConditionTooltip(string condition) => condition.ToLowerInvariant() switch
+        return condition.ToLowerInvariant() switch
+        {
+            "concentrating" => "🧠",
+            "poisoned" => "🤢",
+            "prone" => "🧎",
+            "stunned" or "paralyzed" => "⚡",
+            "blind" or "blinded" => "🙈",
+            "unconscious" => "💤",
+            "invisible" => "👻",
+            "frightened" => "😨",
+            _ => "⚠️"
+        };
+    }
+
+    private string GetConditionTooltip(string condition)
     {
-        "blind" or "blinded" => "Blinded: Ziet niets, faalt sight checks. Aanvallen tegen doelwit hebben advantage; doelwits eigen aanvallen hebben disadvantage.",
-        "charmed" => "Charmed: Kan de charmer niet aanvallen. De charmer heeft advantage op sociale checks.",
-        "concentrating" => "Concentration: Bij schade moet een DC 10 of halve schade CON save gegooid worden om de spreuk te behouden.",
-        "deafened" => "Deafened: Hoort niets, faalt hearing checks.",
-        "frightened" => "Frightened: Disadvantage op ability checks & attack rolls zolang de bron van angst in zicht is. Kan niet dichterbij bewegen.",
-        "grappled" => "Grappled: Snelheid is 0 ft.",
-        "incapacitated" => "Incapacitated: Kan geen acties of reacties ondernemen.",
-        "invisible" => "Invisible: Onzichtbaar. Aanvallen hebben advantage; aanvallen tegen het wezen disadvantage.",
-        "paralyzed" => "Paralyzed: Incapacitated, kan niet bewegen of praten. Faalt automatisch STR en DEX saves. Aanvallen binnen 5 ft zijn critical hits.",
-        "petrified" => "Petrified: Versteend. Incapacitated. Resistent tegen alle schade, immuun voor gif/ziektes.",
-        "poisoned" => "Poisoned: Disadvantage op attack rolls en ability checks.",
-        "prone" => "Prone: Liggend op de grond. Bewegen kost dubbele movement. Aanvallen binnen 5 ft hebben advantage; ranged attacks disadvantage.",
-        "restrained" => "Restrained: Snelheid is 0 ft. Disadvantage op DEX saves. Aanvallen tegen doelwit hebben advantage; eigen aanvallen disadvantage.",
-        "stunned" => "Stunned: Incapacitated, spreekt haperend, faalt STR en DEX saves. Aanvallen tegen doelwit hebben advantage.",
-        "unconscious" => "Unconscious: Bewusteloos, laat alles vallen, prone. Faalt STR/DEX saves. Aanvallen binnen 5 ft zijn auto-crits.",
-        _ => $"{condition}: Actieve statusconditie"
-    };
+        if (_customConditionSummaries.TryGetValue(condition, out var summary) && !string.IsNullOrWhiteSpace(summary))
+            return $"{condition}: {summary}";
+
+        return condition.ToLowerInvariant() switch
+        {
+            "blind" or "blinded" => "Blinded: Ziet niets, faalt sight checks. Aanvallen tegen doelwit hebben advantage; doelwits eigen aanvallen hebben disadvantage.",
+            "charmed" => "Charmed: Kan de charmer niet aanvallen. De charmer heeft advantage op sociale checks.",
+            "concentrating" => "Concentration: Bij schade moet een DC 10 of halve schade CON save gegooid worden om de spreuk te behouden.",
+            "deafened" => "Deafened: Hoort niets, faalt hearing checks.",
+            "frightened" => "Frightened: Disadvantage op ability checks & attack rolls zolang de bron van angst in zicht is. Kan niet dichterbij bewegen.",
+            "grappled" => "Grappled: Snelheid is 0 ft.",
+            "incapacitated" => "Incapacitated: Kan geen acties of reacties ondernemen.",
+            "invisible" => "Invisible: Onzichtbaar. Aanvallen hebben advantage; aanvallen tegen het wezen disadvantage.",
+            "paralyzed" => "Paralyzed: Incapacitated, kan niet bewegen of praten. Faalt automatisch STR en DEX saves. Aanvallen binnen 5 ft zijn critical hits.",
+            "petrified" => "Petrified: Versteend. Incapacitated. Resistent tegen alle schade, immuun voor gif/ziektes.",
+            "poisoned" => "Poisoned: Disadvantage op attack rolls en ability checks.",
+            "prone" => "Prone: Liggend op de grond. Bewegen kost dubbele movement. Aanvallen binnen 5 ft hebben advantage; ranged attacks disadvantage.",
+            "restrained" => "Restrained: Snelheid is 0 ft. Disadvantage op DEX saves. Aanvallen tegen doelwit hebben advantage; eigen aanvallen disadvantage.",
+            "stunned" => "Stunned: Incapacitated, spreekt haperend, faalt STR en DEX saves. Aanvallen tegen doelwit hebben advantage.",
+            "unconscious" => "Unconscious: Bewusteloos, laat alles vallen, prone. Faalt STR/DEX saves. Aanvallen binnen 5 ft zijn auto-crits.",
+            _ => $"{condition}: Actieve statusconditie"
+        };
+    }
 
     private async Task LogCombatEventAsync(string message)
     {

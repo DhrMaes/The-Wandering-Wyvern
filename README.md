@@ -65,6 +65,12 @@ content repository it's pointed at to follow this folder layout (as used by, e.g
 │   │   ├── 🖼️ <name>.png (optional)
 │   │   └── 🖼️ <name>.icon.png (optional)
 │   └── 📄 <flat-handout>.md
+├── 📂 StatusEffects/
+│   ├── 📂 <name>/
+│   │   ├── 📄 <name>.md
+│   │   ├── 🖼️ <name>.png (optional)
+│   │   └── 🖼️ <name>.icon.png (optional)
+│   └── 📄 <flat-status-effect>.md
 └── 📂 References/    (unstructured content, linkable but not in nav)
 ```
 

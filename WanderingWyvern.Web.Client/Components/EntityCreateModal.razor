@@ -516,6 +516,64 @@
                         <input type="text" id="handoutLanguage" class="entity-create-input" @bind="HandoutLanguage" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. Common, Elvish, Draconic, Gecodeerd..." />
                     </div>
                 }
+                else if (FolderName?.ToLowerInvariant() == "statuseffects")
+                {
+                    <div class="entity-create-row">
+                        <div>
+                            <label for="statusCategory" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Type Status</label>
+                            <select id="statusCategory" class="entity-create-input" @bind="StatusCategory">
+                                <option value="">Selecteer Categorie...</option>
+                                <option value="Condition">Conditie (Condition)</option>
+                                <option value="Curse">Vloek (Curse)</option>
+                                <option value="Disease">Ziekte (Disease)</option>
+                                <option value="Magical">Magisch Effect (Magical)</option>
+                                <option value="Poison">Gif / Toxine (Poison)</option>
+                                <option value="Environmental">Omgeving / Weer (Environmental)</option>
+                                <option value="Mental">Mentaal / Psychisch (Mental)</option>
+                                <option value="Blessing">Zegening / Buff (Blessing)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="statusSeverity" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Ernst (Severity)</label>
+                            <select id="statusSeverity" class="entity-create-input" @bind="StatusSeverity">
+                                <option value="">Selecteer Ernst...</option>
+                                <option value="Licht">Licht (Minor)</option>
+                                <option value="Matig">Matig (Moderate)</option>
+                                <option value="Ernstig">Ernstig (Severe)</option>
+                                <option value="Dodelijk">Dodelijk (Lethal)</option>
+                                <option value="Positief">Positief (Buff)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="entity-create-row">
+                        <div>
+                            <label for="statusDuration" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Duur</label>
+                            <input type="text" id="statusDuration" class="entity-create-input" @bind="StatusDuration" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. 1 minuut, Tot Long Rest, Tot genezen..." />
+                        </div>
+                        <div>
+                            <label for="statusSave" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Redding / Save DC</label>
+                            <input type="text" id="statusSave" class="entity-create-input" @bind="StatusSave" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. CON Save DC 14, WIS Save (einde beurt)..." />
+                        </div>
+                    </div>
+
+                    <div class="entity-create-row">
+                        <div>
+                            <label for="statusCure" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Herstel / Verwijdering</label>
+                            <input type="text" id="statusCure" class="entity-create-input" @bind="StatusCure" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. Lesser Restoration, Succesvolle save..." />
+                        </div>
+                        <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+                            <label class="entity-create-checkbox-label" style="height: 42px;">
+                                <input type="checkbox" @bind="StatusStackable" /> Stapelbaar (meerdere niveaus)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="statusSummary" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Mechanische Samenvatting (Combat Tracker)</label>
+                        <input type="text" id="statusSummary" class="entity-create-input" @bind="StatusSummary" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. Snelheid gehalveerd; disadvantage op DEX saving throws..." />
+                    </div>
+                }
                 else if (FolderName?.ToLowerInvariant() == "sessies")
                 {
                     <div>
@@ -652,6 +710,15 @@
     public string HandoutRecipient { get; set; } = "";
     public string HandoutLanguage { get; set; } = "";
 
+    // StatusEffect fields
+    public string StatusCategory { get; set; } = "";
+    public string StatusSeverity { get; set; } = "";
+    public string StatusDuration { get; set; } = "";
+    public string StatusSave { get; set; } = "";
+    public string StatusCure { get; set; } = "";
+    public bool StatusStackable { get; set; } = false;
+    public string StatusSummary { get; set; } = "";
+
     // Session fields
     public string SessionDate { get; set; } = "";
     public string SessionLocation { get; set; } = "";
@@ -716,6 +783,13 @@
         HandoutAuthor = "";
         HandoutRecipient = "";
         HandoutLanguage = "";
+        StatusCategory = "";
+        StatusSeverity = "";
+        StatusDuration = "";
+        StatusSave = "";
+        StatusCure = "";
+        StatusStackable = false;
+        StatusSummary = "";
         SessionDate = "";
         SessionLocation = "";
         SessionObjective = "";
@@ -802,7 +876,14 @@
             MaterialSource: MaterialSource,
             CraftingUsage: CraftingUsage,
             TrinketOrigin: TrinketOrigin,
-            TrinketQuirk: TrinketQuirk
+            TrinketQuirk: TrinketQuirk,
+            StatusCategory: StatusCategory,
+            StatusSeverity: StatusSeverity,
+            StatusDuration: StatusDuration,
+            StatusSave: StatusSave,
+            StatusCure: StatusCure,
+            StatusStackable: StatusStackable,
+            StatusSummary: StatusSummary
         );
         Title = "";
         _tcs?.TrySetResult(result);

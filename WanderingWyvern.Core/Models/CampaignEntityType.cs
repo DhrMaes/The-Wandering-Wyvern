@@ -9,6 +9,7 @@ public enum CampaignEntityType
     Pc,
     Item,
     Handout,
+    StatusEffect,
     Reference,
     Other
 }

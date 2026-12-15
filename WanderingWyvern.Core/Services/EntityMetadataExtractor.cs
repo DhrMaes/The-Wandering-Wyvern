@@ -89,6 +89,12 @@ public static class EntityMetadataExtractor
             "zeldzaamheid" or "rarity" => ("💎", "Zeldzaamheid"),
             "attunement" => ("🔮", "Attunement"),
             "waarde" or "value" => ("💰", "Waarde"),
+            "type status" or "type conditie" or "categorie" or "category" or "type" when entityType == CampaignEntityType.StatusEffect => ("🏷️", "Categorie"),
+            "ernst" or "severity" when entityType == CampaignEntityType.StatusEffect => ("⚠️", "Ernst"),
+            "duur" or "duration" when entityType == CampaignEntityType.StatusEffect => ("⏳", "Duur"),
+            "redding" or "save" or "saving throw" when entityType == CampaignEntityType.StatusEffect => ("🎲", "Redding"),
+            "herstel" or "genezing" or "cure" or "removal" when entityType == CampaignEntityType.StatusEffect => ("💊", "Herstel"),
+            "stapelbaar" or "stackable" when entityType == CampaignEntityType.StatusEffect => ("📚", "Stapelbaar"),
             _ => (string.Empty, null)
         };
     }

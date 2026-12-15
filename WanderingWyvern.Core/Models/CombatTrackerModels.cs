@@ -16,6 +16,92 @@ public sealed class CombatState
             return null;
         return Participants[ActiveParticipantIndex];
     }
+
+    public int FindFirstAliveIndex()
+    {
+        for (var i = 0; i < Participants.Count; i++)
+        {
+            if (!Participants[i].IsDead)
+                return i;
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// Advances to the next living participant, skipping dead creatures/characters.
+    /// Returns true if the turn wrapped past the end of the initiative order into a new round.
+    /// </summary>
+    public bool NextTurn()
+    {
+        if (Participants.Count == 0)
+            return false;
+
+        for (var step = 1; step <= Participants.Count; step++)
+        {
+            var rawIndex = ActiveParticipantIndex + step;
+            var candidateIndex = rawIndex % Participants.Count;
+            if (!Participants[candidateIndex].IsDead)
+            {
+                var roundAdvanced = rawIndex >= Participants.Count;
+                ActiveParticipantIndex = candidateIndex;
+                if (roundAdvanced)
+                {
+                    Round++;
+                }
+                return roundAdvanced;
+            }
+        }
+
+        // All participants are dead: advance normally so the UI never stalls
+        ActiveParticipantIndex++;
+        if (ActiveParticipantIndex >= Participants.Count)
+        {
+            ActiveParticipantIndex = 0;
+            Round++;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Moves back to the previous living participant, skipping dead creatures/characters.
+    /// </summary>
+    public void PreviousTurn()
+    {
+        if (Participants.Count == 0)
+            return;
+
+        for (var candidateIndex = ActiveParticipantIndex - 1; candidateIndex >= 0; candidateIndex--)
+        {
+            if (!Participants[candidateIndex].IsDead)
+            {
+                ActiveParticipantIndex = candidateIndex;
+                return;
+            }
+        }
+
+        if (Round > 1)
+        {
+            for (var candidateIndex = Participants.Count - 1; candidateIndex >= 0; candidateIndex--)
+            {
+                if (!Participants[candidateIndex].IsDead)
+                {
+                    Round--;
+                    ActiveParticipantIndex = candidateIndex;
+                    return;
+                }
+            }
+
+            Round--;
+            ActiveParticipantIndex = Participants.Count - 1;
+            return;
+        }
+
+        if (GetActiveParticipant()?.IsDead != false)
+        {
+            ActiveParticipantIndex = FindFirstAliveIndex();
+        }
+    }
 }
 
 /// <summary>
@@ -44,6 +130,7 @@ public sealed class CombatParticipant
 
     // Status & conditions
     public bool IsDefeated => CurrentHp <= 0;
+    public bool IsDead => IsDefeated && (!IsPlayerCharacter || DeathSaveFailures >= 3);
     public List<string> Conditions { get; set; } = [];
     public int DeathSaveSuccesses { get; set; }
     public int DeathSaveFailures { get; set; }

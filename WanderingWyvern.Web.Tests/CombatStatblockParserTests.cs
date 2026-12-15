@@ -196,4 +196,132 @@ public sealed class CombatStatblockParserTests
         Assert.AreEqual(0, p.DeathSaveSuccesses);
         Assert.AreEqual(0, p.DeathSaveFailures);
     }
+
+    [TestMethod]
+    public void CombatState_NextTurn_SkipsDeadMonstersAndAdvancesRound()
+    {
+        var hero = new CombatParticipant { Name = "Hero", IsPlayerCharacter = true, MaxHp = 20, CurrentHp = 20 };
+        var goblin = new CombatParticipant { Name = "Goblin", IsPlayerCharacter = false, MaxHp = 10, CurrentHp = 0 };
+        var orc = new CombatParticipant { Name = "Orc", IsPlayerCharacter = false, MaxHp = 15, CurrentHp = 15 };
+
+        var combat = new CombatState
+        {
+            IsActive = true,
+            Round = 1,
+            ActiveParticipantIndex = 0,
+            Participants = [hero, goblin, orc]
+        };
+
+        Assert.IsTrue(goblin.IsDead);
+
+        // Skips dead Goblin and goes to Orc in Round 1
+        var wrapped = combat.NextTurn();
+        Assert.IsFalse(wrapped);
+        Assert.AreEqual(1, combat.Round);
+        Assert.AreEqual("Orc", combat.GetActiveParticipant()?.Name);
+
+        // Wraps past end to Hero in Round 2
+        wrapped = combat.NextTurn();
+        Assert.IsTrue(wrapped);
+        Assert.AreEqual(2, combat.Round);
+        Assert.AreEqual("Hero", combat.GetActiveParticipant()?.Name);
+    }
+
+    [TestMethod]
+    public void CombatState_NextTurn_KeepsDownedPcForDeathSaves_UntilThreeFailures()
+    {
+        var downedPc = new CombatParticipant
+        {
+            Name = "Perseus",
+            IsPlayerCharacter = true,
+            MaxHp = 20,
+            CurrentHp = 0,
+            DeathSaveFailures = 2
+        };
+        var monster = new CombatParticipant
+        {
+            Name = "Goblin",
+            IsPlayerCharacter = false,
+            MaxHp = 10,
+            CurrentHp = 10
+        };
+
+        var combat = new CombatState
+        {
+            IsActive = true,
+            Round = 1,
+            ActiveParticipantIndex = 1,
+            Participants = [downedPc, monster]
+        };
+
+        // PC with < 3 death save failures still gets a turn to roll death saves
+        Assert.IsTrue(downedPc.IsDefeated);
+        Assert.IsFalse(downedPc.IsDead);
+        var wrapped = combat.NextTurn();
+        Assert.IsTrue(wrapped);
+        Assert.AreEqual(2, combat.Round);
+        Assert.AreEqual("Perseus", combat.GetActiveParticipant()?.Name);
+
+        // Once PC reaches 3 death save failures, they are dead and skipped
+        downedPc.DeathSaveFailures = 3;
+        Assert.IsTrue(downedPc.IsDead);
+
+        combat.NextTurn(); // moves to Goblin
+        Assert.AreEqual("Goblin", combat.GetActiveParticipant()?.Name);
+
+        wrapped = combat.NextTurn(); // skips dead Perseus, wraps to Goblin in Round 3
+        Assert.IsTrue(wrapped);
+        Assert.AreEqual(3, combat.Round);
+        Assert.AreEqual("Goblin", combat.GetActiveParticipant()?.Name);
+    }
+
+    [TestMethod]
+    public void CombatState_PreviousTurn_SkipsDeadParticipants()
+    {
+        var deadGoblin = new CombatParticipant { Name = "Dead Goblin", IsPlayerCharacter = false, MaxHp = 10, CurrentHp = 0 };
+        var hero = new CombatParticipant { Name = "Hero", IsPlayerCharacter = true, MaxHp = 20, CurrentHp = 20 };
+        var deadOrc = new CombatParticipant { Name = "Dead Orc", IsPlayerCharacter = false, MaxHp = 15, CurrentHp = 0 };
+        var mage = new CombatParticipant { Name = "Mage", IsPlayerCharacter = true, MaxHp = 12, CurrentHp = 12 };
+
+        var combat = new CombatState
+        {
+            IsActive = true,
+            Round = 2,
+            ActiveParticipantIndex = 1, // Hero
+            Participants = [deadGoblin, hero, deadOrc, mage]
+        };
+
+        // Previous from Hero in Round 2 skips Dead Goblin and Dead Orc, landing on Mage in Round 1
+        combat.PreviousTurn();
+        Assert.AreEqual(1, combat.Round);
+        Assert.AreEqual("Mage", combat.GetActiveParticipant()?.Name);
+
+        // Previous from Mage in Round 1 skips Dead Orc, landing on Hero in Round 1
+        combat.PreviousTurn();
+        Assert.AreEqual(1, combat.Round);
+        Assert.AreEqual("Hero", combat.GetActiveParticipant()?.Name);
+
+        // Previous from Hero in Round 1 does not move to Dead Goblin or Round 0
+        combat.PreviousTurn();
+        Assert.AreEqual(1, combat.Round);
+        Assert.AreEqual("Hero", combat.GetActiveParticipant()?.Name);
+    }
+
+    [TestMethod]
+    public void CombatState_NextTurn_DoesNotHangWhenAllParticipantsAreDead()
+    {
+        var goblin = new CombatParticipant { Name = "Goblin", IsPlayerCharacter = false, MaxHp = 10, CurrentHp = 0 };
+        var combat = new CombatState
+        {
+            IsActive = true,
+            Round = 1,
+            ActiveParticipantIndex = 0,
+            Participants = [goblin]
+        };
+
+        var wrapped = combat.NextTurn();
+        Assert.IsTrue(wrapped);
+        Assert.AreEqual(2, combat.Round);
+        Assert.AreEqual(0, combat.ActiveParticipantIndex);
+    }
 }

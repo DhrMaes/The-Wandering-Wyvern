@@ -36,6 +36,7 @@ public sealed class CampaignIndexBuilder
             Pcs = await ScanEntityFolderAsync("PCs", CampaignEntityType.Pc, files, documentsByPath, contentStore, cancellationToken),
             Items = await ScanEntityFolderAsync("Items", CampaignEntityType.Item, files, documentsByPath, contentStore, cancellationToken),
             Handouts = await ScanEntityFolderAsync("Handouts", CampaignEntityType.Handout, files, documentsByPath, contentStore, cancellationToken),
+            StatusEffects = await ScanEntityFolderAsync("StatusEffects", CampaignEntityType.StatusEffect, files, documentsByPath, contentStore, cancellationToken),
             DocumentsByPath = documentsByPath
         };
     }

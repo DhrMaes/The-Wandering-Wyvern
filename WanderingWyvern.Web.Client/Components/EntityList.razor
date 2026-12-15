@@ -263,6 +263,22 @@ Nameplate: The image should prominently feature a fantasy nameplate at the botto
                     content += "> Hier komt de tekst van de handout...\n\n";
                     content += "## Context (DM notes)\n\n";
                     break;
+
+                case "statuseffects":
+                    if (!string.IsNullOrWhiteSpace(result.StatusCategory)) content += $"**Type Status:** {result.StatusCategory}\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusSeverity)) content += $"**Ernst:** {result.StatusSeverity}\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusDuration)) content += $"**Duur:** {result.StatusDuration}\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusSave)) content += $"**Redding:** {result.StatusSave}\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusCure)) content += $"**Herstel:** {result.StatusCure}\n";
+                    content += $"**Stapelbaar:** {(result.StatusStackable ? "Ja" : "Nee")}\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusSummary)) content += $"**Samenvatting:** {result.StatusSummary}\n";
+                    content += "\n## Beschrijving & Smaak\n\n";
+                    content += "## Mechanische Effecten\n";
+                    if (!string.IsNullOrWhiteSpace(result.StatusSummary)) content += $"- {result.StatusSummary}\n\n";
+                    else content += "- **Acties & Aanvallen:** \n- **Beweging & Snelheid:** \n- **Checks & Saving Throws:** \n\n";
+                    content += "## Oplopen & Herstel\n\n";
+                    content += "## DM-notities\n\n";
+                    break;
             }
             await CampaignState.WriteDocumentAsync(path, content);
         }

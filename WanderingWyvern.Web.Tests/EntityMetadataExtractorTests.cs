@@ -69,4 +69,32 @@ public sealed class EntityMetadataExtractorTests
 
         Assert.AreEqual(0, items.Count);
     }
+
+    [TestMethod]
+    public void Extract_StatusEffectWithMetadata_ReturnsCorrectPills()
+    {
+        var markdown = """
+            # Drakenkoorts
+
+            **Type Status:** Disease
+            **Ernst:** Ernstig
+            **Duur:** Tot genezen
+            **Redding:** CON Save DC 14
+            **Herstel:** Lesser Restoration
+            **Stapelbaar:** Ja
+
+            ## Beschrijving & Smaak
+            Schubachtige uitslag en koorts...
+            """;
+
+        var items = EntityMetadataExtractor.Extract(markdown, CampaignEntityType.StatusEffect);
+
+        Assert.AreEqual(6, items.Count);
+        Assert.IsTrue(items.Any(i => i.Label == "Categorie" && i.Value == "Disease"));
+        Assert.IsTrue(items.Any(i => i.Label == "Ernst" && i.Value == "Ernstig"));
+        Assert.IsTrue(items.Any(i => i.Label == "Duur" && i.Value == "Tot genezen"));
+        Assert.IsTrue(items.Any(i => i.Label == "Redding" && i.Value == "CON Save DC 14"));
+        Assert.IsTrue(items.Any(i => i.Label == "Herstel" && i.Value == "Lesser Restoration"));
+        Assert.IsTrue(items.Any(i => i.Label == "Stapelbaar" && i.Value == "Ja"));
+    }
 }

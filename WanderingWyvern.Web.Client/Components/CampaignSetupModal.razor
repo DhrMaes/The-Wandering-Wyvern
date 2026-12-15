@@ -54,7 +54,7 @@
                 {
                     <div>
                         <label class="entity-create-checkbox-label">
-                            <input type="checkbox" @bind="CreateStandardFolders" /> Standaard mappenstructuur aanmaken (Sessions, NPCs, Locations, Lore, PCs, Items, Handouts)
+                            <input type="checkbox" @bind="CreateStandardFolders" /> Standaard mappenstructuur aanmaken (Sessions, NPCs, Locations, Lore, PCs, Items, Handouts, StatusEffects)
                         </label>
                     </div>
                 }
@@ -170,7 +170,7 @@
 
         if (IsInitialSetup && CreateStandardFolders)
         {
-            var standardFolders = new[] { "Sessions", "NPCs", "Locations", "Lore", "PCs", "Items", "Handouts" };
+            var standardFolders = new[] { "Sessions", "NPCs", "Locations", "Lore", "PCs", "Items", "Handouts", "StatusEffects" };
             foreach (var folder in standardFolders)
             {
                 var keepPath = $"{folder}/.gitkeep";

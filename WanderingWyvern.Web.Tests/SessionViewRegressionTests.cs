@@ -568,11 +568,12 @@ public sealed class SessionViewRegressionTests
         await goblinCard.Locator(".hp-defeated-badge").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
         StringAssert.Contains(await goblinCard.InnerTextAsync(), "0 / 10");
 
-        // Next turn advances round
-        await page.Locator(".combat-btn-primary:has-text('Volgende')").ClickAsync();
+        // Next turn skips dead Goblin and immediately advances to Hero in Round 2
         await page.Locator(".combat-btn-primary:has-text('Volgende')").ClickAsync();
         var roundBadge = page.Locator(".combat-round-badge");
         StringAssert.Contains(await roundBadge.InnerTextAsync(), "Ronde 2");
+        var activeBanner = page.Locator(".combat-active-banner");
+        StringAssert.Contains(await activeBanner.InnerTextAsync(), "Hero");
     }
 
     [TestMethod]

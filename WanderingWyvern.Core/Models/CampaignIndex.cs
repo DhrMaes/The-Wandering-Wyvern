@@ -19,13 +19,15 @@ public sealed class CampaignIndex
 
     public required IReadOnlyList<CampaignEntity> Handouts { get; init; }
 
+    public IReadOnlyList<CampaignEntity> StatusEffects { get; init; } = [];
+
     public required IReadOnlyDictionary<string, CampaignDocument> DocumentsByPath { get; init; }
 
     public CampaignDocument? Readme => FindDocument("README.md");
 
     public string CampaignTitle => Readme?.Title ?? "The Wandering Wyvern";
 
-    public int TotalEntityCount => Sessions.Count + Npcs.Count + Locations.Count + Lore.Count + Pcs.Count + Items.Count + Handouts.Count;
+    public int TotalEntityCount => Sessions.Count + Npcs.Count + Locations.Count + Lore.Count + Pcs.Count + Items.Count + Handouts.Count + StatusEffects.Count;
 
     public CampaignEntity? FindSession(string slug) =>
         Sessions.FirstOrDefault(s => string.Equals(s.Slug, slug, StringComparison.OrdinalIgnoreCase));
@@ -57,5 +59,6 @@ public sealed class CampaignIndex
             .Concat(Lore)
             .Concat(Pcs)
             .Concat(Items)
-            .Concat(Handouts);
+            .Concat(Handouts)
+            .Concat(StatusEffects);
 }
