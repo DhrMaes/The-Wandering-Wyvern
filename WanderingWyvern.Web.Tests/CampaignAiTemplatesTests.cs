@@ -48,7 +48,7 @@ public sealed class CampaignAiTemplatesTests
     {
         // Locate campaign-template directory from repository
         var solutionDir = FindSolutionDirectory();
-        var templateDir = Path.Combine(solutionDir, "WanderingWyvern.Web.Client", "wwwroot", "campaign-template");
+        var templateDir = Path.Combine(solutionDir, "WanderingWyvern.Core", "campaign-template");
         Assert.IsTrue(Directory.Exists(templateDir), $"Template directory not found: {templateDir}");
 
         var diskFiles = Directory.GetFiles(templateDir, "*", SearchOption.AllDirectories);
