@@ -1,3 +1,5 @@
+using DhrMaes.WanderingWyvern.Core.Services;
+
 namespace DhrMaes.WanderingWyvern.Web.Client.Models;
 
 public record EntityCreateResult(
@@ -79,6 +81,9 @@ public record EntityCreateResult(
     string StatusSave = "",
     string StatusCure = "",
     bool StatusStackable = false,
-    string StatusSummary = ""
+    string StatusSummary = "",
+    // Statblock fields (NPC / PC)
+    bool IncludeStatblock = false,
+    StatblockDefinition? Statblock = null
 );
 

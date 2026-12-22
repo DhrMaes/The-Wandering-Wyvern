@@ -1,4 +1,5 @@
 @namespace DhrMaes.WanderingWyvern.Web.Client.Components
+@using DhrMaes.WanderingWyvern.Core.Services
 @using DhrMaes.WanderingWyvern.Web.Client.Models
 @inject CampaignClientState CampaignState
 @inject IJSRuntime JS
@@ -64,51 +65,42 @@ else
             return;
         }
 
-        var title = result.Title;
-        var slug = title.ToLowerInvariant()
-            .Replace(" ", "-")
-            .Replace("'", "")
-            .Replace("\"", "")
-            .Replace(":", "")
-            .Replace("?", "")
-            .Replace("!", "");
+        var title = result.Title.Trim();
+        var slug = CampaignEntityFileBuilder.CreateSlug(title);
 
         if (FolderName.ToLowerInvariant() == "npcs")
         {
-            var folder = result.IsNamedNpc ? $"{FolderName}/{slug}" : FolderName;
-            var path = $"{folder}/{slug}.md";
-            
-            var content = $"# {title}\n\n";
-            content += $"Basis: {(string.IsNullOrWhiteSpace(result.NpcClass) ? "N/A" : result.NpcClass)}, {(string.IsNullOrWhiteSpace(result.NpcJob) ? "N/A" : result.NpcJob)}\n";
-            if (!string.IsNullOrWhiteSpace(result.NpcRace)) content += $"Ras: {result.NpcRace}\n";
-            if (!string.IsNullOrWhiteSpace(result.NpcFaction)) content += $"Factie: {result.NpcFaction}\n";
-            content += "\n## Uiterlijk\n\n";
-            content += "## Persoonlijkheid\n\n";
-            content += "## Achtergrond\n\n";
-            content += "## Geheimen\n\n";
-            content += "## Vaardigheden / Stat block\n\n";
-            
-            await CampaignState.WriteDocumentAsync(path, content);
-            
-            if (result.IsNamedNpc)
+            var files = CampaignEntityFileBuilder.BuildNpcFiles(
+                FolderName,
+                title,
+                result.IsNamedNpc,
+                result.NpcClass,
+                result.NpcJob,
+                result.NpcRace,
+                result.NpcFaction,
+                result.IncludeStatblock ? result.Statblock : null);
+
+            foreach (var file in files)
             {
-                var logboekPath = $"{folder}/logboek.md";
-                var logboekContent = $"# Logboek: {title}\n\n- \n";
-                await CampaignState.WriteDocumentAsync(logboekPath, logboekContent);
+                await CampaignState.WriteDocumentAsync(file.RelativePath, file.Content);
             }
-            
-            var imagePromptPath = $"{folder}/{slug}.image-prompt.md";
-            var imagePromptContent = $@"# Image Generation Prompt
+        }
+        else if (FolderName.ToLowerInvariant() == "pcs")
+        {
+            var files = CampaignEntityFileBuilder.BuildPcFiles(
+                FolderName,
+                title,
+                result.PlayerName,
+                result.PcRace,
+                result.PcClass,
+                result.PcSubclass,
+                result.PcLevel,
+                result.IncludeStatblock ? result.Statblock : null);
 
-Aspect ratio: 3:4
-
-Description: 
-A high fantasy portrait of {title}.
-Class / Social Standing: {(string.IsNullOrWhiteSpace(result.NpcClass) ? "N/A" : result.NpcClass)}
-Profession/Title: {(string.IsNullOrWhiteSpace(result.NpcJob) ? "N/A" : result.NpcJob)}
-{(string.IsNullOrWhiteSpace(result.NpcRace) ? "" : $"Race/Species: {result.NpcRace}\n")}
-Nameplate: The image should prominently feature a fantasy nameplate at the bottom with the text ""{title}"".";
-            await CampaignState.WriteDocumentAsync(imagePromptPath, imagePromptContent);
+            foreach (var file in files)
+            {
+                await CampaignState.WriteDocumentAsync(file.RelativePath, file.Content);
+            }
         }
         else
         {
@@ -137,17 +129,6 @@ Nameplate: The image should prominently feature a fantasy nameplate at the botto
                     content += "\n## Samenvatting\n\n";
                     content += "## Geschiedenis\n\n";
                     content += "## Huidige Status\n\n";
-                    break;
-
-                case "pcs":
-                    content += $"Speler: {(string.IsNullOrWhiteSpace(result.PlayerName) ? "N/A" : result.PlayerName)}\n";
-                    content += $"Race: {(string.IsNullOrWhiteSpace(result.PcRace) ? "N/A" : result.PcRace)}\n";
-                    content += $"Class: {(string.IsNullOrWhiteSpace(result.PcClass) ? "N/A" : result.PcClass)}{(string.IsNullOrWhiteSpace(result.PcSubclass) ? "" : $" ({result.PcSubclass})")}\n";
-                    if (!string.IsNullOrWhiteSpace(result.PcLevel)) content += $"Level: {result.PcLevel}\n";
-                    content += "\n## Uiterlijk\n\n";
-                    content += "## Persoonlijkheid\n\n";
-                    content += "## Achtergrond / Backstory\n\n";
-                    content += "## Doelen\n\n";
                     break;
 
                 case "items":

@@ -92,7 +92,16 @@
             @if (_activeTab == EntityTab.Primary && _primaryDocument is not null)
             {
                 <article class="markdown-document">
-                    <EditableDocument RelativePath="@_primaryDocument.RelativePath" Html="@(_primaryHtml ?? "<p><em>Laden...</em></p>")" />
+                    <EditableDocument RelativePath="@_primaryDocument.RelativePath" Html="@(_primaryHtml ?? "<p><em>Laden...</em></p>")">
+                        <ExtraActions>
+                            @if (_entity.IsCharacter)
+                            {
+                                <button type="button" @onclick="OpenStatblockModalAsync" title="Standaard 5e statblock definiëren of bijwerken">
+                                    ⚔️ Statblock
+                                </button>
+                            }
+                        </ExtraActions>
+                    </EditableDocument>
                 </article>
             }
             else if (_activeTab == EntityTab.Logboek)
@@ -219,6 +228,8 @@
         {
             <LocationMaps Maps="_locationMaps" />
         }
+
+        <StatblockModal @ref="_statblockModal" />
     }
     else
     {
@@ -299,6 +310,7 @@
     private string? _renderedHtml;
 
     private LightboxItem? _lightboxImage;
+    private StatblockModal _statblockModal = default!;
     private bool _isCreatingLogboek;
     private bool _hasCopiedPrompt;
 
@@ -420,6 +432,21 @@
         {
             _activeOtherHtml = await Renderer.RenderToHtmlAsync(doc, CampaignState.Current);
         }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OpenStatblockModalAsync()
+    {
+        if (_entity is null || _primaryDocument is null) return;
+
+        var existingContent = await CampaignState.ReadDocumentAsync(_primaryDocument.RelativePath) ?? string.Empty;
+        var statblock = await _statblockModal.ShowAsync(_entity.Title, existingContent);
+        if (statblock is null) return;
+
+        var updatedMarkdown = CampaignEntityFileBuilder.InsertOrReplaceStatblock(existingContent, statblock);
+        await CampaignState.WriteDocumentAsync(_primaryDocument.RelativePath, updatedMarkdown);
+        await CampaignState.RefreshAsync();
+        await LoadDocumentAsync();
         await InvokeAsync(StateHasChanged);
     }
 

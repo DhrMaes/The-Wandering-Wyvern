@@ -21,7 +21,7 @@ public static class CombatStatblockParser
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex CreatureTypeRegex = new(
-        @"(?:\*\*|__)?(?:Grootte/Type|Type|Size/Type)[:.]?(?:\*\*|__)?[:\s]+(?<type>[^\r\n|]+)",
+        @"(?:\*\*|__)?(?:Grootte/Type|Size/Type|Type(?!\s+NPC\b))[:.]?(?:\*\*|__)?[:\s]+(?<type>[^\r\n|]+)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex SensesRegex = new(

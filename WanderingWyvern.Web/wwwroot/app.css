@@ -3297,6 +3297,72 @@ a:hover {
     border-top: 1px solid var(--border-soft);
 }
 
+.entity-create-statblock-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--border-soft);
+}
+
+.entity-create-statblock-panel {
+    padding: 0.85rem;
+    background: rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+}
+
+.statblock-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.statblock-abilities-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+@media (max-width: 600px) {
+    .statblock-abilities-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.statblock-ability-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    background: var(--parchment-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    padding: 0.4rem 0.3rem;
+}
+
+.statblock-ability-cell label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.04em;
+}
+
+.statblock-ability-input {
+    text-align: center;
+    padding: 0.35rem 0.25rem;
+}
+
+.statblock-ability-mod {
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+}
+
+.statblock-textarea {
+    min-height: 64px;
+    resize: vertical;
+}
+
 /* --- Session Branching & Choice Bar --- */
 
 /* --- Session Branching & Choice Bar --- */

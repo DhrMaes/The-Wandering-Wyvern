@@ -133,6 +133,27 @@
                 });
             }
         };
+        window.wanderingWyvern.attachEditorSaveShortcut = function (containerEl, textareaEl, dotNetRef, focusTextarea) {
+            if (focusTextarea && textareaEl) {
+                textareaEl.focus();
+            }
+            if (!containerEl) {
+                return null;
+            }
+            const handleKeyDown = function (e) {
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key && e.key.toLowerCase() === "s") {
+                    e.preventDefault();
+                    const latestValue = textareaEl ? textareaEl.value : null;
+                    dotNetRef.invokeMethodAsync("SaveFromShortcutAsync", latestValue);
+                }
+            };
+            containerEl.addEventListener("keydown", handleKeyDown);
+            return {
+                dispose: function () {
+                    containerEl.removeEventListener("keydown", handleKeyDown);
+                }
+            };
+        };
         window.wanderingWyvern.attachCanvasWheel = function (viewportEl, dotNetRef) {
             if (!viewportEl) return null;
             const handleWheel = function (e) {

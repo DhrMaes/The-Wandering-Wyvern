@@ -100,6 +100,47 @@ public sealed class EditableDocumentRegressionTests
         await page.Locator(".editable-document-edit:not(.is-fullscreen)").WaitForAsync(new LocatorWaitForOptions { Timeout = 5000 });
     }
 
+    [TestMethod]
+    public async Task EditMode_CtrlS_SavesContentAndPreventsBrowserSave()
+    {
+        await using var context = await _fixture.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            ViewportSize = new ViewportSize { Width = 1280, Height = 800 }
+        });
+        await MarkClientReadyAsync(context);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"{_fixture.BaseUrl}/test/editable-document");
+
+        var editButton = page.Locator(".editable-document-actions button");
+        await editButton.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await editButton.ClickAsync();
+
+        var textarea = page.Locator(".editable-document-edit textarea");
+        await textarea.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 5000 });
+
+        await page.EvaluateAsync("""
+            () => {
+                window.__ctrlSDefaultPrevented = null;
+                window.addEventListener("keydown", (e) => {
+                    if (e.ctrlKey && e.key.toLowerCase() === "s") {
+                        window.__ctrlSDefaultPrevented = e.defaultPrevented;
+                    }
+                });
+            }
+            """);
+
+        // Update textarea without blurring and immediately press Ctrl+S
+        await textarea.FillAsync("Updated via Ctrl+S");
+        await textarea.PressAsync("Control+s");
+
+        await page.Locator(".editable-document-edit").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        var renderedText = await page.Locator(".editable-document").InnerTextAsync();
+        StringAssert.Contains(renderedText, "Updated via Ctrl+S");
+
+        var defaultPrevented = await page.EvaluateAsync<bool?>("() => window.__ctrlSDefaultPrevented");
+        Assert.IsTrue(defaultPrevented == true, "Ctrl+S should prevent the browser's default Save Page dialog.");
+    }
+
     private static Task MarkClientReadyAsync(IBrowserContext context)
     {
         return context.AddInitScriptAsync(

@@ -1,4 +1,6 @@
+@implements IAsyncDisposable
 @inject CampaignClientState CampaignState
+@inject IJSRuntime JS
 
 <div class="editable-document">
     @if (Header is not null)
@@ -19,18 +21,18 @@
 
     @if (_isEditing)
     {
-        <div class="editable-document-edit @(_isFullScreen ? "is-fullscreen" : "")" @onkeydown="HandleKeyDown" tabindex="-1">
+        <div @ref="_editContainerRef" class="editable-document-edit @(_isFullScreen ? "is-fullscreen" : "")" @onkeydown="HandleKeyDown" tabindex="-1">
             <div class="editable-document-edit-header">
                 <span class="editable-document-path">📄 @RelativePath</span>
                 <button type="button" class="fullscreen-toggle-btn" @onclick="ToggleFullScreen" title="@(_isFullScreen ? "Normale weergave (Esc)" : "Volledig scherm")">
                     @(_isFullScreen ? "🗗 Verkleinen" : "⛶ Volledig scherm")
                 </button>
             </div>
-            <textarea @bind="_markdownContent" @onkeydown="HandleKeyDown" placeholder="Typ je tekst hier in Markdown..."></textarea>
+            <textarea @ref="_textareaRef" @bind="_markdownContent" placeholder="Typ je tekst hier in Markdown..."></textarea>
             <div class="editable-document-edit-buttons">
                 <div class="edit-primary-buttons">
-                    <button class="save-button" @onclick="SaveAsync">Opslaan</button>
-                    <button class="cancel-button" @onclick="CancelEdit">Annuleren</button>
+                    <button class="save-button" @onclick="SaveAsync" disabled="@_isSaving" title="Opslaan (Ctrl+S)">Opslaan</button>
+                    <button class="cancel-button" @onclick="CancelEdit" disabled="@_isSaving">Annuleren</button>
                 </div>
                 <button type="button" class="fullscreen-toggle-btn" @onclick="ToggleFullScreen" title="@(_isFullScreen ? "Normale weergave" : "Volledig scherm")">
                     @(_isFullScreen ? "🗗 Normale weergave" : "⛶ Volledig scherm")
@@ -64,14 +66,48 @@
     [Parameter]
     public RenderFragment? ExtraActions { get; set; }
 
+    [Parameter]
+    public EventCallback<string> OnSaved { get; set; }
+
     private bool _isEditing;
     private bool _isFullScreen;
+    private bool _isSaving;
+    private bool _needsShortcutAttach;
+    private bool _shouldFocusTextarea;
     private string _markdownContent = string.Empty;
+
+    private ElementReference _editContainerRef;
+    private ElementReference _textareaRef;
+    private IJSObjectReference? _shortcutRegistration;
+    private DotNetObjectReference<EditableDocument>? _dotNetRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isEditing && _needsShortcutAttach)
+        {
+            _needsShortcutAttach = false;
+            await DisposeShortcutRegistrationAsync();
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            _shortcutRegistration = await JS.InvokeAsync<IJSObjectReference?>(
+                "wanderingWyvern.attachEditorSaveShortcut",
+                _editContainerRef,
+                _textareaRef,
+                _dotNetRef,
+                _shouldFocusTextarea);
+            _shouldFocusTextarea = false;
+        }
+        else if (!_isEditing && _shortcutRegistration is not null)
+        {
+            await DisposeShortcutRegistrationAsync();
+        }
+    }
 
     private async Task BeginEdit()
     {
         _markdownContent = await CampaignState.ReadDocumentAsync(RelativePath) ?? string.Empty;
         _isEditing = true;
+        _needsShortcutAttach = true;
+        _shouldFocusTextarea = true;
     }
 
     private void ToggleFullScreen()
@@ -93,10 +129,62 @@
         _isFullScreen = false;
     }
 
+    [JSInvokable]
+    public async Task SaveFromShortcutAsync(string? latestValue)
+    {
+        if (!_isEditing || _isSaving)
+            return;
+
+        if (latestValue is not null)
+        {
+            _markdownContent = latestValue;
+        }
+
+        await SaveAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
     private async Task SaveAsync()
     {
-        await CampaignState.WriteDocumentAsync(RelativePath, _markdownContent);
-        _isEditing = false;
-        _isFullScreen = false;
+        if (_isSaving)
+            return;
+
+        _isSaving = true;
+        try
+        {
+            await CampaignState.WriteDocumentAsync(RelativePath, _markdownContent);
+            _isEditing = false;
+            _isFullScreen = false;
+            await OnSaved.InvokeAsync(_markdownContent);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task DisposeShortcutRegistrationAsync()
+    {
+        if (_shortcutRegistration is null)
+            return;
+
+        try
+        {
+            await _shortcutRegistration.InvokeVoidAsync("dispose");
+            await _shortcutRegistration.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            _shortcutRegistration = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DisposeShortcutRegistrationAsync();
+        _dotNetRef?.Dispose();
     }
 }

@@ -1,11 +1,53 @@
+@using System.Net
+@using DhrMaes.WanderingWyvern.Core.Models
 @using DhrMaes.WanderingWyvern.Web.Client.Components
+@inject CampaignClientState CampaignState
 
 <PageTitle>Test Editable Document</PageTitle>
 
 <div style="max-width: 800px; width: 100%; margin: 2rem auto;">
-    <EditableDocument RelativePath="test.md" Html="<p>Test content</p>">
+    <EditableDocument RelativePath="test.md" Html="@_html" OnSaved="HandleSaved">
         <Header>
             <h2 id="test-header">Test Header</h2>
         </Header>
     </EditableDocument>
 </div>
+
+@code {
+    private string _html = "<p>Test content</p>";
+
+    protected override void OnInitialized()
+    {
+        var doc = new CampaignDocument
+        {
+            RelativePath = "test.md",
+            Title = "Test Header",
+            FileName = "test"
+        };
+
+        var index = new CampaignIndex
+        {
+            Sessions = [],
+            Npcs = [],
+            Locations = [],
+            Lore = [],
+            Pcs = [],
+            Items = [],
+            Handouts = [],
+            DocumentsByPath = new Dictionary<string, CampaignDocument>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["test.md"] = doc
+            }
+        };
+
+        CampaignState.SetCurrentForTesting(index, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["test.md"] = "Test content"
+        });
+    }
+
+    private void HandleSaved(string content)
+    {
+        _html = $"<p>{WebUtility.HtmlEncode(content)}</p>";
+    }
+}

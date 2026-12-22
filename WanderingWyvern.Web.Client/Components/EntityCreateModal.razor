@@ -57,6 +57,18 @@
                             <input type="text" id="npcFaction" class="entity-create-input" @bind="NpcFaction" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. Harpers, Stadsraad..." />
                         </div>
                     </div>
+
+                    <div class="entity-create-statblock-toggle">
+                        <label class="entity-create-checkbox-label">
+                            <input type="checkbox" @bind="IncludeStatblock" /> ⚔️ Standaard 5e Statblock toevoegen
+                        </label>
+                        @if (IncludeStatblock)
+                        {
+                            <div class="entity-create-statblock-panel">
+                                <StatblockFields Statblock="Statblock" />
+                            </div>
+                        }
+                    </div>
                 }
                 else if (FolderName?.ToLowerInvariant() == "pcs")
                 {
@@ -101,6 +113,18 @@
                             <label for="pcLevel" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Level</label>
                             <input type="text" id="pcLevel" class="entity-create-input" @bind="PcLevel" @bind:event="oninput" @onkeyup="HandleKeyUp" placeholder="Bv. 3" />
                         </div>
+                    </div>
+
+                    <div class="entity-create-statblock-toggle">
+                        <label class="entity-create-checkbox-label">
+                            <input type="checkbox" @bind="IncludeStatblock" /> ⚔️ Standaard 5e Statblock toevoegen
+                        </label>
+                        @if (IncludeStatblock)
+                        {
+                            <div class="entity-create-statblock-panel">
+                                <StatblockFields Statblock="Statblock" />
+                            </div>
+                        }
                     </div>
                 }
                 else if (FolderName?.ToLowerInvariant() == "locations")
@@ -725,6 +749,10 @@
     public string SessionObjective { get; set; } = "";
     public string SessionTemplate { get; set; } = SessionFlowTemplates.ClassicForkId;
 
+    // Statblock fields (NPC / PC)
+    public bool IncludeStatblock { get; set; }
+    public StatblockDefinition Statblock { get; set; } = new();
+
     private TaskCompletionSource<EntityCreateResult?>? _tcs;
 
     public Task<EntityCreateResult?> ShowAsync(string entityName, string folderName)
@@ -742,6 +770,8 @@
         PcClass = "";
         PcSubclass = "";
         PcLevel = "";
+        IncludeStatblock = false;
+        Statblock = new StatblockDefinition();
         LocationType = "";
         LocationRegion = "";
         LocationAtmosphere = "";
@@ -883,7 +913,9 @@
             StatusSave: StatusSave,
             StatusCure: StatusCure,
             StatusStackable: StatusStackable,
-            StatusSummary: StatusSummary
+            StatusSummary: StatusSummary,
+            IncludeStatblock: IncludeStatblock,
+            Statblock: IncludeStatblock ? Statblock : null
         );
         Title = "";
         _tcs?.TrySetResult(result);

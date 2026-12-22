@@ -1,0 +1,58 @@
+@namespace DhrMaes.WanderingWyvern.Web.Client.Components
+@using DhrMaes.WanderingWyvern.Core.Services
+
+@if (IsVisible)
+{
+    <div class="campaign-reference-backdrop" @onclick="Cancel">
+        <section class="entity-create-modal" role="dialog" aria-modal="true" aria-labelledby="statblock-modal-title" @onclick:stopPropagation>
+            <div class="campaign-reference-modal-header">
+                <h2 id="statblock-modal-title" style="margin: 0;">⚔️ Statblock definiëren — @_entityTitle</h2>
+                <button type="button" class="campaign-reference-close" aria-label="Sluiten" @onclick="Cancel">×</button>
+            </div>
+            <div class="entity-create-modal-body">
+                <p style="margin: 0; color: var(--ink-dim); font-size: 0.9rem;">
+                    Genereert of werkt een standaard 5e Markdown-statblock bij zodat het direct leesbaar is aan tafel en herkend wordt door de Combat Tracker.
+                </p>
+
+                <StatblockFields Statblock="_statblock" />
+
+                <div class="entity-create-modal-footer">
+                    <button type="button" class="btn-secondary" @onclick="Cancel">Annuleren</button>
+                    <button type="button" class="btn-primary" @onclick="Confirm">Statblock plaatsen</button>
+                </div>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    public bool IsVisible { get; private set; }
+
+    private string _entityTitle = string.Empty;
+    private StatblockDefinition _statblock = new();
+    private TaskCompletionSource<StatblockDefinition?>? _tcs;
+
+    public Task<StatblockDefinition?> ShowAsync(string entityTitle, string? existingMarkdown = null)
+    {
+        _entityTitle = entityTitle;
+        _statblock = CampaignEntityFileBuilder.ParseStatblock(existingMarkdown);
+        IsVisible = true;
+        _tcs = new TaskCompletionSource<StatblockDefinition?>();
+        StateHasChanged();
+        return _tcs.Task;
+    }
+
+    private void Cancel()
+    {
+        IsVisible = false;
+        _tcs?.TrySetResult(null);
+        StateHasChanged();
+    }
+
+    private void Confirm()
+    {
+        IsVisible = false;
+        _tcs?.TrySetResult(_statblock);
+        StateHasChanged();
+    }
+}

@@ -1,0 +1,115 @@
+@namespace DhrMaes.WanderingWyvern.Web.Client.Components
+@using DhrMaes.WanderingWyvern.Core.Services
+
+<div class="statblock-fields">
+    <div class="entity-create-row">
+        <div>
+            <label for="sbCreatureType" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Grootte / Type</label>
+            <input type="text" id="sbCreatureType" class="entity-create-input" @bind="Statblock.CreatureType" placeholder="Bv. Medium humanoid" />
+        </div>
+        <div>
+            <label for="sbSpeed" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Speed</label>
+            <input type="text" id="sbSpeed" class="entity-create-input" @bind="Statblock.Speed" placeholder="Bv. 30 ft." />
+        </div>
+    </div>
+
+    <div class="entity-create-row">
+        <div>
+            <label for="sbAc" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Armor Class (AC)</label>
+            <input type="text" id="sbAc" class="entity-create-input" @bind="Statblock.ArmorClass" placeholder="Bv. 14 (leather armor)" />
+        </div>
+        <div>
+            <label for="sbHp" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Hit Points (HP)</label>
+            <input type="text" id="sbHp" class="entity-create-input" @bind="Statblock.HitPoints" placeholder="Bv. 22 (4d8 + 4)" />
+        </div>
+    </div>
+
+    <div>
+        <label style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Ability Scores</label>
+        <div class="statblock-abilities-grid">
+            <div class="statblock-ability-cell">
+                <label for="sbStr">STR</label>
+                <input id="sbStr" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Strength" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Strength)</span>
+            </div>
+            <div class="statblock-ability-cell">
+                <label for="sbDex">DEX</label>
+                <input id="sbDex" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Dexterity" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Dexterity)</span>
+            </div>
+            <div class="statblock-ability-cell">
+                <label for="sbCon">CON</label>
+                <input id="sbCon" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Constitution" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Constitution)</span>
+            </div>
+            <div class="statblock-ability-cell">
+                <label for="sbInt">INT</label>
+                <input id="sbInt" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Intelligence" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Intelligence)</span>
+            </div>
+            <div class="statblock-ability-cell">
+                <label for="sbWis">WIS</label>
+                <input id="sbWis" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Wisdom" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Wisdom)</span>
+            </div>
+            <div class="statblock-ability-cell">
+                <label for="sbCha">CHA</label>
+                <input id="sbCha" type="number" min="1" max="30" class="entity-create-input statblock-ability-input" @bind="Statblock.Charisma" />
+                <span class="statblock-ability-mod">@CampaignEntityFileBuilder.FormatAbilityModifier(Statblock.Charisma)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="entity-create-row">
+        <div>
+            <label for="sbSenses" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Senses</label>
+            <input type="text" id="sbSenses" class="entity-create-input" @bind="Statblock.Senses" placeholder="Bv. Darkvision 60 ft., Passive Perception 12" />
+        </div>
+        <div>
+            <label for="sbLanguages" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Languages (Optioneel)</label>
+            <input type="text" id="sbLanguages" class="entity-create-input" @bind="Statblock.Languages" placeholder="Bv. Common, Elvish" />
+        </div>
+    </div>
+
+    <div class="entity-create-row">
+        <div>
+            <label for="sbSavingThrows" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Saving Throws (Optioneel)</label>
+            <input type="text" id="sbSavingThrows" class="entity-create-input" @bind="Statblock.SavingThrows" placeholder="Bv. Dex +4, Wis +3" />
+        </div>
+        <div>
+            <label for="sbSkills" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Skills (Optioneel)</label>
+            <input type="text" id="sbSkills" class="entity-create-input" @bind="Statblock.Skills" placeholder="Bv. Perception +4, Stealth +5" />
+        </div>
+    </div>
+
+    <div class="entity-create-row">
+        <div>
+            <label for="sbImmunities" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Immunities (Optioneel)</label>
+            <input type="text" id="sbImmunities" class="entity-create-input" @bind="Statblock.Immunities" placeholder="Bv. Poison, Charmed" />
+        </div>
+        <div>
+            <label for="sbChallenge" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Challenge / CR (Optioneel)</label>
+            <input type="text" id="sbChallenge" class="entity-create-input" @bind="Statblock.Challenge" placeholder="Bv. 1/2 (100 XP)" />
+        </div>
+    </div>
+
+    <div>
+        <label for="sbTraits" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Eigenschappen / Traits (één per regel, optioneel)</label>
+        <textarea id="sbTraits" class="entity-create-input statblock-textarea" @bind="Statblock.Traits" placeholder="Bv. Keen Hearing: Advantage op Wisdom (Perception) checks op gehoor."></textarea>
+    </div>
+
+    <div>
+        <label for="sbActions" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Acties (één per regel, optioneel)</label>
+        <textarea id="sbActions" class="entity-create-input statblock-textarea" @bind="Statblock.Actions" placeholder="Bv. Shortsword: Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 1d6 + 2 piercing damage."></textarea>
+    </div>
+
+    <div>
+        <label for="sbReactions" style="display: block; margin-bottom: 0.35rem; font-weight: 500;">Reacties (één per regel, optioneel)</label>
+        <textarea id="sbReactions" class="entity-create-input statblock-textarea" @bind="Statblock.Reactions" placeholder="Bv. Parry: Voegt +2 AC toe tegen één melee aanval."></textarea>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required StatblockDefinition Statblock { get; set; }
+}
